@@ -18,6 +18,9 @@ class CurrencyService
         'SGD' => 'Singapore Dollar', 'MYR' => 'Malaysian Ringgit', 'IDR' => 'Indonesian Rupiah', 'AUD' => 'Australian Dollar',
     ];
 
+    /** Country flag per currency (flagcdn.com ISO-2 code; EUR uses the EU flag). */
+    public const FLAGS = ['USD' => 'us', 'EUR' => 'eu', 'GBP' => 'gb', 'JPY' => 'jp', 'CNY' => 'cn', 'SGD' => 'sg', 'MYR' => 'my', 'IDR' => 'id', 'AUD' => 'au'];
+
     /** @return array{base: string, date: string, rates: array<string, float>, fetched_at: string}|null */
     public function rates(string $base): ?array
     {

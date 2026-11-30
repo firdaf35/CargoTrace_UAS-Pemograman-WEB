@@ -25,7 +25,7 @@ class TrackingMapService
             ->limit(150);
 
         return $query->get()->map(function (Shipment $s) {
-            $point = fn ($l) => ['name' => $l->name, 'city' => $l->city, 'country' => $l->country, 'lat' => $l->latitude, 'lng' => $l->longitude];
+            $point = fn ($l) => ['name' => $l->name, 'city' => $l->city, 'country' => $l->country, 'country_code' => $l->country_code, 'lat' => $l->latitude, 'lng' => $l->longitude];
             $located = $s->trackingEvents->whereNotNull('latitude')->where('is_exception', false)->values();
             $last = $s->latestLocatedEvent();
             $latest = $s->trackingEvents->sortByDesc('occurred_at')->first();

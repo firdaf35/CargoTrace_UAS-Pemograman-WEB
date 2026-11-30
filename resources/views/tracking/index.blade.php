@@ -51,6 +51,15 @@
             <div id="detailEmpty" class="py-8 text-center text-sm text-slate-500"><div class="mb-2 text-3xl">🗺️</div>Select a shipment on the map or from the list.</div>
             <div id="detail" class="hidden"></div>
         </x-card>
+        <x-card title="Weather along the route" subtitle="Origin · last reported position · destination">
+            <div id="wxBox" class="space-y-2"><div class="py-4 text-center text-sm text-slate-500">Select a shipment to see the weather at its origin, last reported position and destination.</div></div>
+            <form id="wxForm" class="mt-3 flex gap-2 border-t border-slate-100 pt-3">
+                <input id="wxQ" minlength="2" maxlength="80" required placeholder="Check weather in any city or country..." class="min-w-0 flex-1 rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm focus:border-ocean focus:outline-none">
+                <button class="rounded-lg bg-ocean px-3 py-2 text-sm font-medium text-white hover:bg-sky-800">Search</button>
+            </form>
+            <div id="wxResults" class="mt-2 flex flex-wrap gap-1.5"></div>
+            <div id="wxLookup" class="mt-2"></div>
+        </x-card>
         <x-card title="Shipments" subtitle="Click to focus on the map">
             <div id="list" class="max-h-[320px] space-y-1 overflow-y-auto"></div>
         </x-card>
@@ -182,7 +191,8 @@
 
     function showDetail(s) {
         $('detailEmpty').classList.toggle('hidden', !!s); $('detail').classList.toggle('hidden', !s);
-        if (!s) return;
+        if (!s) { wxFor = null; $('wxBox').replaceChildren(wel('div', 'py-4 text-center text-sm text-slate-500', 'Select a shipment to see the weather at its origin, last reported position and destination.')); return; }
+        if (wxFor !== s.id) { wxFor = s.id; loadWeather(s); }
         const box = $('detail'); box.innerHTML = '';
         const head = document.createElement('div'); head.className = 'mb-2 flex items-center justify-between';
         const n = document.createElement('div'); n.className = 'text-lg font-bold text-navy'; n.textContent = s.emoji + ' ' + s.number;
@@ -205,6 +215,52 @@
         box.appendChild(ol);
         const a = document.createElement('a'); a.href = s.url; a.className = 'mt-4 block rounded-xl bg-gradient-to-r from-ocean to-aqua py-2.5 text-center text-sm font-semibold text-white hover:brightness-110'; a.textContent = 'Open full details'; box.appendChild(a);
     }
+
+    // ---- weather panel (real API data via /weather/data; failures are shown, never faked)
+    const WX = {{ \Illuminate\Support\Js::from(route('weather.data')) }}, WXS = {{ \Illuminate\Support\Js::from(route('weather.search')) }};
+    const wel = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+    const wflag = cc => { if (!cc || cc.length !== 2) return null; const i = wel('img', 'h-3.5 w-5 rounded-sm object-cover'); i.src = 'https://flagcdn.com/w40/' + cc.toLowerCase() + '.png'; i.alt = cc; i.loading = 'lazy'; i.onerror = () => i.remove(); return i; };
+    const wicon = w => { if (w.icon_url) { const i = wel('img', 'h-10 w-10'); i.src = w.icon_url; i.alt = w.condition; return i; } return wel('span', 'text-3xl', w.icon_emoji || '🌡️'); };
+    async function wxFetch(lat, lng) {
+        const r = await fetch(WX + '?' + new URLSearchParams({ lat, lng }), { headers: { Accept: 'application/json' } });
+        if (!r.ok) throw new Error((await r.json().catch(() => ({}))).message || 'Weather unavailable');
+        return (await r.json()).data;
+    }
+    function wxCard(title, place, cc, w) {
+        const c = wel('div', 'rounded-xl border border-slate-100 bg-mist p-3');
+        const head = wel('div', 'flex items-center justify-between gap-2'); const l = wel('div', 'flex min-w-0 items-center gap-1.5'); const f = wflag(cc); if (f) l.appendChild(f);
+        l.appendChild(wel('span', 'truncate text-sm font-semibold text-navy', place)); head.append(l, wel('span', 'rounded-full bg-sky-100 px-2 py-0.5 text-[10px] font-bold uppercase text-sky-700', title));
+        const row = wel('div', 'mt-2 flex items-center gap-3'); row.append(wicon(w), wel('div', 'text-2xl font-bold text-navy', Math.round(w.temperature) + '°C'));
+        const side = wel('div', 'text-xs text-slate-500'); side.append(wel('div', 'font-medium text-slate-600', w.condition), wel('div', '', 'Feels ' + Math.round(w.feels_like) + '° · ' + w.humidity + '% · ' + w.wind_kmh + ' km/h')); row.appendChild(side);
+        c.append(head, row);
+        if (w.daily && w.daily.length) { const fc = wel('div', 'mt-2 flex gap-1 text-center'); w.daily.slice(0, 4).forEach(d => { const x = wel('div', 'flex-1 rounded-lg bg-white/5 px-1 py-1'); x.append(wel('div', 'text-[10px] text-slate-500', new Date(d.date + 'T12:00:00').toLocaleDateString('en-GB', { weekday: 'short' })), wel('div', 'text-sm', d.icon_emoji || ''), wel('div', 'text-[11px] font-semibold text-navy', d.max + '°/' + d.min + '°')); fc.appendChild(x); }); c.appendChild(fc); }
+        c.appendChild(wel('div', 'mt-1.5 text-[10px] text-slate-400', w.provider + ' · updated ' + new Date(w.fetched_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })));
+        return c;
+    }
+    const wxErr = (t, m) => wel('div', 'rounded-xl bg-red-50 p-3 text-xs text-red-800', t + ': ' + m);
+    let wxSeq = 0, wxFor = null;
+    function loadWeather(s) {
+        const my = ++wxSeq, box = $('wxBox'); box.replaceChildren();
+        const spots = [['Origin', s.origin.city, s.origin.country_code, s.origin.lat, s.origin.lng]];
+        if (s.current) spots.push(['Last reported', s.current.name || 'Reported position', null, s.current.lat, s.current.lng]);
+        spots.push(['Destination', s.destination.city, s.destination.country_code, s.destination.lat, s.destination.lng]);
+        spots.forEach(async ([t, p, cc, lat, lng]) => {
+            const slot = wel('div', 'skeleton h-24 rounded-xl'); box.appendChild(slot);
+            try { const w = await wxFetch(lat, lng); if (my === wxSeq) slot.replaceWith(wxCard(t, p, cc, w)); } catch (e) { if (my === wxSeq) slot.replaceWith(wxErr(t, e.message)); }
+        });
+    }
+    $('wxForm').addEventListener('submit', async e => {
+        e.preventDefault(); const q = $('wxQ').value.trim(), box = $('wxResults'); box.replaceChildren(wel('span', 'text-xs text-slate-500', 'Searching...'));
+        try {
+            const r = await fetch(WXS + '?' + new URLSearchParams({ q }), { headers: { Accept: 'application/json' } });
+            if (!r.ok) throw new Error((await r.json().catch(() => ({}))).message || 'Search failed');
+            const res = (await r.json()).results; box.replaceChildren();
+            if (!res.length) { box.appendChild(wel('span', 'text-xs text-slate-500', 'Nothing found for "' + q + '".')); return; }
+            res.forEach(x => { const b = wel('button', 'flex items-center gap-1.5 rounded-full border border-slate-200 px-2.5 py-1 text-xs transition hover:border-ocean hover:bg-sky-50'); b.type = 'button'; const f = wflag(x.country_code); if (f) b.appendChild(f); b.append(document.createTextNode(x.name + (x.region ? ', ' + x.region : '') + ' · ' + x.country));
+                b.onclick = async () => { const L_ = $('wxLookup'); L_.replaceChildren(wel('div', 'skeleton h-24 rounded-xl')); try { L_.replaceChildren(wxCard('Search', x.name, x.country_code, await wxFetch(x.lat, x.lng))); } catch (err) { L_.replaceChildren(wxErr('Weather', err.message)); } };
+                box.appendChild(b); });
+        } catch (err) { box.replaceChildren(wel('span', 'text-xs text-red-500', err.message)); }
+    });
 
     function select(id) { selectedId = id; render(); }
 

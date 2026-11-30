@@ -66,6 +66,7 @@ class DashboardService
             'exception_rate' => $total > 0 ? round($openExceptions / $total * 100, 1) : 0.0,
             'status_chart' => $statusChart,
             'carrier_chart' => $carrierChart,
+            'map_points' => $this->mapPoints($user),
             'by_mode' => collect(TransportMode::cases())->map(function (TransportMode $m) use ($base) {
                 $q = fn () => $base()->where('transport_mode', $m->value);
 
@@ -96,6 +97,7 @@ class DashboardService
 
                 return [
                     'number' => $s->shipment_number,
+                    'emoji' => $s->mode()->emoji(),
                     'status' => $s->display_status,
                     'origin' => ['name' => $s->origin->name, 'lat' => $s->origin->latitude, 'lng' => $s->origin->longitude],
                     'destination' => ['name' => $s->destination->name, 'lat' => $s->destination->latitude, 'lng' => $s->destination->longitude],

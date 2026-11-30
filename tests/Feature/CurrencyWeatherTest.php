@@ -50,7 +50,7 @@ class CurrencyWeatherTest extends TestCase
     public function test_currency_page_lists_rates_or_error_state(): void
     {
         $this->ratesFake();
-        $this->actingAs(User::factory()->create())->get('/currency')->assertOk()->assertSee('16,000')->assertSee('ECB');
+        $this->actingAs(User::factory()->create())->get('/currency')->assertOk()->assertSee('16,000')->assertSee('ECB')->assertSee('flagcdn.com/w80/id.png', false)->assertSee('Indonesian Rupiah');
 
         Http::fake(fn () => throw new ConnectionException('timeout'));
         \Illuminate\Support\Facades\Cache::flush();

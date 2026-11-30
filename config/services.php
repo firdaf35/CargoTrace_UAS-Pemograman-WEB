@@ -17,6 +17,12 @@ return [
         'base_url' => env('CITY_SEARCH_BASE_URL', 'https://geocoding-api.open-meteo.com/v1'),
         'timeout' => (int) env('EXTERNAL_API_TIMEOUT', 5),
     ],
+    // News (public RSS feeds, no key): Bing News (images) first, Google News as fallback.
+    'news' => [
+        'bing_base_url' => env('NEWS_BING_BASE_URL', 'https://www.bing.com'),
+        'base_url' => env('NEWS_BASE_URL', 'https://news.google.com'),
+        'timeout' => (int) env('EXTERNAL_API_TIMEOUT', 5),
+    ],
     // Currency Exchange page (ECB reference rates via Frankfurter, no key required).
     'currency' => [
         'base_url' => env('CURRENCY_BASE_URL', 'https://api.frankfurter.dev/v1'),

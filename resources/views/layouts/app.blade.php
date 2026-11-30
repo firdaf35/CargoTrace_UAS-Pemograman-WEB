@@ -1,10 +1,11 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="dark">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>@yield('title', 'Dashboard') · CargoTrace</title>
+    <script>document.documentElement.dataset.theme = localStorage.getItem('ct-theme') || 'dark';</script>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
     <script src="https://cdn.tailwindcss.com/3.4.17"></script>
@@ -21,6 +22,10 @@
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+    <script>
+        (() => { const dark = document.documentElement.dataset.theme === 'dark'; Chart.defaults.color = dark ? '#9fb3c8' : '#64748b'; Chart.defaults.borderColor = dark ? 'rgba(255,255,255,.08)' : '#eef2f7'; })();
+    </script>
+    @include('partials.theme-dark')
     <script src="https://cdn.jsdelivr.net/npm/lucide@0.441.0/dist/umd/lucide.min.js"></script>
     <style>
         .leaflet-container { font: inherit; }
@@ -47,12 +52,12 @@
         [['customers.*'], 'customers.index', 'Customers', 'users', $staff],
         [['carriers.*'], 'carriers.index', 'Carriers', 'truck', $staff],
         [['reports.*'], 'reports.index', 'Reports', 'bar-chart-3', $staff],
-        [['weather.*'], 'weather.index', 'Global Weather', 'cloud-sun', true],
+        [['news.*'], 'news.index', 'News', 'newspaper', true],
         [['currency.*'], 'currency.index', 'Currency Exchange', 'circle-dollar-sign', true],
         [['settings.*', 'locations.*', 'users.*', 'audit.*'], 'settings.index', 'Settings', 'settings', true],
     ];
 @endphp
-<body class="bg-mist font-sans text-slate-800 antialiased">
+<body class="font-sans text-slate-800 antialiased">
 <div id="progress"></div>
 <div id="toasts" class="pointer-events-none fixed right-4 top-4 z-[90] flex w-80 max-w-[calc(100vw-2rem)] flex-col gap-2"></div>
 
@@ -107,6 +112,8 @@
                         <input name="q" value="{{ request('q') }}" maxlength="100" placeholder="Search tracking number..." class="w-52 bg-transparent text-sm focus:outline-none">
                     </div>
                 </form>
+
+                <button type="button" id="themeBtn" class="rounded-full p-2 hover:bg-slate-100" title="Switch light / dark theme" aria-label="Switch theme"><i data-lucide="sun-moon" class="h-5 w-5"></i></button>
 
                 {{-- Notifications dropdown --}}
                 <div class="relative" data-dropdown>
@@ -186,6 +193,8 @@
         });
     });
     document.addEventListener('click', () => document.querySelectorAll('[data-dropdown-menu]').forEach(m => m.classList.add('hidden')));
+
+    $('#themeBtn').addEventListener('click', () => { localStorage.setItem('ct-theme', document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark'); location.reload(); });
 
     // Responsive sidebar
     const sidebar = $('#sidebar'), overlay = $('#overlay');

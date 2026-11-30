@@ -11,6 +11,7 @@ use App\Http\Controllers\WeatherController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\ExceptionController;
 use App\Http\Controllers\LocationController;
+use App\Http\Controllers\NewsController;
 use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\ReportController;
 use App\Http\Controllers\ShipmentController;
@@ -57,7 +58,8 @@ Route::middleware('auth')->group(function () {
     Route::get('/tracking', [TrackingController::class, 'index'])->name('tracking.index');
     Route::get('/tracking/data', [TrackingController::class, 'data'])->name('tracking.data');
 
-    Route::get('/weather', [WeatherController::class, 'index'])->name('weather.index');
+    Route::get('/news', [NewsController::class, 'index'])->name('news.index');
+    Route::get('/news/feed', [NewsController::class, 'feed'])->name('news.feed');
     Route::get('/weather/search', [WeatherController::class, 'search'])->name('weather.search');
     Route::get('/weather/data', [WeatherController::class, 'data'])->name('weather.data');
     Route::get('/currency', [CurrencyController::class, 'index'])->name('currency.index');

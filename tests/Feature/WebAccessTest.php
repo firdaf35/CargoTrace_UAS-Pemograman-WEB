@@ -38,7 +38,7 @@ class WebAccessTest extends TestCase
         Shipment::factory()->count(3)->create();
         $a = User::factory()->admin()->create();
 
-        foreach (['/dashboard', '/shipments', '/shipments?mode=air', '/tracking', '/exceptions', '/carriers', '/transport', '/transport?mode=sea', '/customers', '/locations', '/users', '/audit-logs', '/reports', '/notifications', '/weather', '/currency', '/settings'] as $url) {
+        foreach (['/dashboard', '/shipments', '/shipments?mode=air', '/tracking', '/exceptions', '/carriers', '/transport', '/transport?mode=sea', '/customers', '/locations', '/users', '/audit-logs', '/reports', '/notifications', '/news', '/currency', '/settings'] as $url) {
             $this->actingAs($a)->get($url)->assertOk();
         }
     }

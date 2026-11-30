@@ -55,6 +55,28 @@
 </div>
 
 <div class="grid gap-4 lg:grid-cols-12">
+    <x-card title="Shipment Map" subtitle="Active shipments · last reported locations" class="lg:col-span-7">
+        <x-slot:actions><a href="{{ route('tracking.index') }}" class="flex items-center gap-1 rounded-lg border border-slate-200 px-3 py-1.5 text-sm text-ocean hover:bg-mist"><i data-lucide="maximize-2" class="h-4 w-4"></i>Open full map</a></x-slot:actions>
+        <div class="relative">
+            <div id="miniMap" class="h-72 rounded-xl"></div>
+            @unless (count($s['map_points']))
+                <div class="absolute inset-0 z-[500] flex items-center justify-center rounded-xl bg-navy/70 text-sm text-slate-200">No active shipments to show yet.</div>
+            @endunless
+        </div>
+    </x-card>
+
+    <x-card title="Latest news" subtitle="Updates automatically" class="lg:col-span-5">
+        <x-slot:actions><a href="{{ route('news.index') }}" class="text-sm text-ocean hover:underline">All news →</a></x-slot:actions>
+        <div class="mb-3 flex flex-wrap gap-1.5" id="newsTabs">
+            @foreach (['top' => 'Top', 'logistics' => 'Logistics', 'business' => 'Business', 'world' => 'World'] as $k => $l)
+                <button type="button" data-topic="{{ $k }}" class="ntab rounded-full border border-slate-200 px-3 py-1 text-xs font-medium text-slate-600 transition hover:border-ocean/50 {{ $k === 'top' ? '!border-transparent !bg-ocean !text-white' : '' }}">{{ $l }}</button>
+            @endforeach
+        </div>
+        <div id="newsList" class="space-y-2"></div>
+    </x-card>
+</div>
+
+<div class="grid gap-4 lg:grid-cols-12">
     <x-card title="Transport Modes" subtitle="Shipments by sea, air and land freight" class="lg:col-span-7">
         <div class="grid gap-3 sm:grid-cols-3">
             @foreach ($s['by_mode'] as $m)
@@ -130,6 +152,7 @@
 @endsection
 
 @push('scripts')
+<script src="{{ asset('js/cargo-news.js') }}"></script>
 <script>
 (() => {
     const statusData = {{ \Illuminate\Support\Js::from($s['status_chart']) }};
@@ -141,8 +164,35 @@
         data: { labels: statusData.labels, datasets: [{ data: statusData.values, borderRadius: 8, maxBarThickness: 46,
             backgroundColor: ['#94a3b8', '#8b5cf6', '#6366f1', '#176B87', '#2fb36f', '#f08a24', '#dc3b3b'] }] },
         options: { maintainAspectRatio: false, plugins: { legend: { display: false } },
-            scales: { y: { beginAtZero: true, ticks: { precision: 0 }, grid: { color: '#eef2f7' } }, x: { grid: { display: false }, ticks: { font: { size: 11 } } } } }
+            scales: { y: { beginAtZero: true, ticks: { precision: 0 }, grid: { } }, x: { grid: { display: false }, ticks: { font: { size: 11 } } } } }
     });
+
+    // --- mini map
+    const points = {{ \Illuminate\Support\Js::from($s['map_points']) }};
+    const COLORS = { CREATED: '#64748b', BOOKED: '#8b5cf6', PICKED_UP: '#6366f1', IN_TRANSIT: '#176B87', DELIVERED: '#16a34a', DELAYED: '#dc2626', CANCELLED: '#9ca3af' };
+    const mm = L.map('miniMap', { scrollWheelZoom: false, minZoom: 1 }).setView([15, 70], 2);
+    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 18, attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors' }).addTo(mm);
+    const bounds = [];
+    points.forEach(p => {
+        const pos = p.current ? [p.current.lat, p.current.lng] : [p.origin.lat, p.origin.lng];
+        const c = COLORS[p.status] || '#64748b';
+        const icon = L.divIcon({ className: '', iconSize: [26, 26], iconAnchor: [13, 13], popupAnchor: [0, -12],
+            html: `<div style="width:26px;height:26px;border-radius:50%;background:${c};border:2px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.4);display:flex;align-items:center;justify-content:center;font-size:13px">${p.emoji}</div>` });
+        const box = document.createElement('div'); const b = document.createElement('b'); b.textContent = p.number; box.append(b, document.createElement('br'));
+        box.append(document.createTextNode(p.status.replace('_', ' ') + ' · ' + (p.current ? (p.current.name || 'last reported') : 'at origin')), document.createElement('br'));
+        const a = document.createElement('a'); a.href = {{ \Illuminate\Support\Js::from(route('tracking.index')) }} + '?q=' + encodeURIComponent(p.number); a.textContent = 'Track on map →'; a.style.color = '#29C7D8'; box.appendChild(a);
+        L.marker(pos, { icon }).addTo(mm).bindPopup(box); bounds.push(pos);
+    });
+    if (bounds.length) mm.fitBounds(bounds, { padding: [30, 30], maxZoom: 4 });
+
+    // --- news widget
+    let topic = 'top';
+    const news = CargoNews.mount({ root: document.getElementById('newsList'), url: {{ \Illuminate\Support\Js::from(route('news.feed')) }}, limit: 5, compact: true, params: () => ({ topic }) });
+    document.querySelectorAll('.ntab').forEach(btn => btn.addEventListener('click', () => {
+        topic = btn.dataset.topic;
+        document.querySelectorAll('.ntab').forEach(x => ['!border-transparent', '!bg-ocean', '!text-white'].forEach(c => x.classList.toggle(c, x === btn)));
+        news.reload();
+    }));
 
     const el = document.getElementById('carrierChart');
     if (el) new Chart(el, {
@@ -151,7 +201,7 @@
             { label: 'On time', data: carriers.map(c => c.total - c.delayed), backgroundColor: '#29C7D8', borderRadius: 6, stack: 's' },
             { label: 'Delayed', data: carriers.map(c => c.delayed), backgroundColor: '#f08a24', borderRadius: 6, stack: 's' } ] },
         options: { maintainAspectRatio: false, plugins: { legend: { position: 'bottom', labels: { boxWidth: 12 } } },
-            scales: { x: { stacked: true, grid: { display: false } }, y: { stacked: true, beginAtZero: true, ticks: { precision: 0 }, grid: { color: '#eef2f7' } } } }
+            scales: { x: { stacked: true, grid: { display: false } }, y: { stacked: true, beginAtZero: true, ticks: { precision: 0 }, grid: { } } } }
     });
 })();
 </script>

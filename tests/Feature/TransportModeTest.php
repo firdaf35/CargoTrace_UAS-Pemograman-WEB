@@ -114,12 +114,12 @@ class TransportModeTest extends TestCase
             ->assertOk()->assertJsonPath('data.0.current.kind', 'last_reported')->assertJsonPath('data.0.current.name', 'Johor');
     }
 
-    public function test_customer_can_open_weather_currency_settings_but_not_management_pages(): void
+    public function test_customer_can_open_news_currency_settings_but_not_management_pages(): void
     {
         \Illuminate\Support\Facades\Http::fake(['*' => \Illuminate\Support\Facades\Http::response([], 500)]);
         $c = User::factory()->create();
 
-        $this->actingAs($c)->get('/weather')->assertOk();
+        $this->actingAs($c)->get('/news')->assertOk();
         $this->actingAs($c)->get('/currency')->assertOk()->assertSee('currently unavailable');
         $this->actingAs($c)->get('/settings')->assertOk();
         $this->actingAs($c)->get('/transport')->assertForbidden();
