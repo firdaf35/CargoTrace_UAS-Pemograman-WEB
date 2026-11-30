@@ -97,18 +97,25 @@ class NewsTest extends TestCase
         $this->getJson('/news/feed?limit=999')->assertStatus(422);
     }
 
-    public function test_service_failure_returns_503_not_fake_news(): void
+    public function test_http_error_from_both_providers_returns_503_not_fake_news(): void
     {
-        $this->actingAs(User::factory()->create());
-
         Http::fake(['*' => Http::response('boom', 500)]);
-        $this->getJson('/news/feed?q=failure-a')->assertStatus(503)->assertJsonStructure(['message']);
 
+        $this->actingAs(User::factory()->create())->getJson('/news/feed?q=failure')->assertStatus(503)->assertJsonStructure(['message']);
+    }
+
+    public function test_invalid_xml_returns_503(): void
+    {
         Http::fake(['*' => Http::response('this is not xml', 200)]);
-        $this->getJson('/news/feed?q=failure-b')->assertStatus(503);
 
+        $this->actingAs(User::factory()->create())->getJson('/news/feed?q=failure')->assertStatus(503);
+    }
+
+    public function test_timeout_returns_503(): void
+    {
         Http::fake(fn () => throw new ConnectionException('timeout'));
-        $this->getJson('/news/feed?q=failure-c')->assertStatus(503);
+
+        $this->actingAs(User::factory()->create())->getJson('/news/feed?q=failure')->assertStatus(503);
     }
 
     public function test_news_requires_login_and_page_renders(): void

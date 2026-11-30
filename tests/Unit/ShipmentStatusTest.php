@@ -4,7 +4,7 @@ namespace Tests\Unit;
 
 use App\Enums\ShipmentStatus;
 use Illuminate\Validation\ValidationException;
-use PHPUnit\Framework\TestCase;
+use Tests\TestCase;
 
 class ShipmentStatusTest extends TestCase
 {

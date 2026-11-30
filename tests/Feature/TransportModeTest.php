@@ -45,7 +45,8 @@ class TransportModeTest extends TestCase
             'transport_mode' => 'air', 'flight_number' => 'GA-123', 'airline' => 'Garuda Cargo', 'vessel_name' => 'ignored',
         ]))->assertCreated();
 
-        $res->assertJsonPath('data.transport_mode', 'air')->assertJsonPath('data.asset.Flight No.', 'GA-123');
+        $res->assertJsonPath('data.transport_mode', 'air');
+        $this->assertSame('GA-123', $res->json('data.asset')['Flight No.']); // the key contains a dot, so read the array directly
         $this->assertNull(Shipment::first()->vessel_name); // fields of other modes are dropped
     }
 
