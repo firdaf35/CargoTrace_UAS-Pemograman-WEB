@@ -1,0 +1,21 @@
+$kind: http-request
+url: "{{base_url}}/api/login"
+method: POST
+body:
+  type: json
+  content: |-
+    {
+      "email": "operator@cargotrace.test",
+      "password": "password"
+    }
+auth:
+  type: noauth
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('Status code is 200', () => pm.response.to.have.status(200));
+      const j = pm.response.json();
+      pm.test('Response has a token and the operator role', () => { pm.expect(j.token).to.be.a('string'); pm.expect(j.user.role).to.eql('operator'); });
+      pm.collectionVariables.set('token', j.token);
+    language: text/javascript
+order: 1000

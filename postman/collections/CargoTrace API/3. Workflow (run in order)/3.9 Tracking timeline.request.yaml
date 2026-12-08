@@ -1,0 +1,12 @@
+$kind: http-request
+url: "{{base_url}}/api/shipments/{{created_id}}/tracking"
+method: GET
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('Status code is 200', () => pm.response.to.have.status(200));
+      const j = pm.response.json();
+      pm.test('History is kept (CREATED + 3 events)', () => pm.expect(j.data.length).to.be.at.least(4));
+      pm.test('Current location is the latest reported position', () => pm.expect(j.current_location.name).to.eql('Singapore Changi Airport'));
+    language: text/javascript
+order: 9000

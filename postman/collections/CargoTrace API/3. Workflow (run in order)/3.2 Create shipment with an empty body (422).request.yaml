@@ -1,0 +1,13 @@
+$kind: http-request
+url: "{{base_url}}/api/shipments"
+method: POST
+body:
+  type: json
+  content: "{}"
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('Status code is 422', () => pm.response.to.have.status(422));
+      pm.test('Field errors are listed', () => pm.expect(pm.response.json().errors).to.have.property('cargo_type'));
+    language: text/javascript
+order: 2000

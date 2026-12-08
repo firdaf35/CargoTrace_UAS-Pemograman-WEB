@@ -1,0 +1,20 @@
+$kind: http-request
+description: Adds a test carrier to the database. Delete it from the Carriers page if you do not want to keep it.
+url: "{{base_url}}/api/carriers"
+method: POST
+body:
+  type: json
+  content: |-
+    {
+      "name": "Test Carrier {{$timestamp}}",
+      "code": "T{{$randomInt}}"
+    }
+auth:
+  type: bearer
+  credentials:
+    token: "{{token_admin}}"
+scripts:
+  - type: afterResponse
+    code: pm.test('Status code is 201', () => pm.response.to.have.status(201));
+    language: text/javascript
+order: 4000

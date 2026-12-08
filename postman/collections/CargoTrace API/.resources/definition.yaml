@@ -1,0 +1,36 @@
+$kind: collection
+description: "REST API of CargoTrace (Laravel Sanctum). Run the folders in order, or use the Collection Runner: right-click the collection > Run collection. Every request contains tests (see the Test Results tab). Set the base_url variable to http://localhost:8001 to test a local copy."
+variables:
+  base_url: https://cargotraceuas-pemograman-web-production.up.railway.app
+  token: ""
+  token_admin: ""
+  token_customer: ""
+  customer_user_id: ""
+  shipment_id: ""
+  other_shipment_id: ""
+  created_id: ""
+  exception_id: ""
+  customer_id: ""
+  carrier_id: ""
+  origin_id: ""
+  destination_id: ""
+  dep: ""
+  arr: ""
+  eta_late: ""
+scripts:
+  - type: http:beforeRequest
+    code: |-
+      pm.request.headers.upsert({ key: 'Accept', value: 'application/json' });
+      const pad = n => String(n).padStart(2, '0');
+      const f = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}:00`;
+      const now = Date.now(), H = 3600e3;
+      pm.collectionVariables.set('dep', f(new Date(now + 24 * H)));
+      pm.collectionVariables.set('arr', f(new Date(now + 10 * 24 * H)));
+      pm.collectionVariables.set('eta_late', f(new Date(now + 10 * 24 * H + 30 * H)));
+    language: text/javascript
+auth:
+  - id: 55a86a9e-8e5a-4a27-a006-424ae95c2c70
+    type: bearer
+    name: bearer auth
+    credentials:
+      token: "{{token}}"

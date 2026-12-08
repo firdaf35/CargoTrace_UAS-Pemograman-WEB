@@ -1,0 +1,29 @@
+$kind: http-request
+url: "{{base_url}}/api/shipments"
+method: POST
+body:
+  type: json
+  content: |-
+    {
+      "transport_mode": "air",
+      "flight_number": "PM-100",
+      "airline": "Postman Air",
+      "customer_id": "{{customer_id}}",
+      "carrier_id": "{{carrier_id}}",
+      "origin_id": "{{origin_id}}",
+      "destination_id": "{{destination_id}}",
+      "cargo_type": "Postman test cargo",
+      "weight_kg": 1200,
+      "volume_cbm": 10,
+      "expected_departure": "{{dep}}",
+      "expected_arrival": "{{arr}}"
+    }
+auth:
+  type: bearer
+  credentials:
+    token: "{{token_customer}}"
+scripts:
+  - type: afterResponse
+    code: pm.test('Status code is 403', () => pm.response.to.have.status(403));
+    language: text/javascript
+order: 3000

@@ -1,0 +1,14 @@
+$kind: http-request
+url: "{{base_url}}/api/user"
+method: GET
+auth:
+  type: bearer
+  credentials:
+    token: "{{token_customer}}"
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('Status code is 200', () => pm.response.to.have.status(200));
+      pm.collectionVariables.set('customer_user_id', pm.response.json().data.id);
+    language: text/javascript
+order: 6000

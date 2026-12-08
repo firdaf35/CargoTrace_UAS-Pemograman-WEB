@@ -1,0 +1,19 @@
+$kind: http-request
+name: "3.8 Tracking event: IN_TRANSIT with coordinates (201)"
+url: "{{base_url}}/api/shipments/{{created_id}}/tracking"
+method: POST
+body:
+  type: json
+  content: |-
+    {
+      "event_type": "IN_TRANSIT",
+      "description": "Postman test: IN_TRANSIT",
+      "location_name": "Singapore Changi Airport",
+      "latitude": 1.3644,
+      "longitude": 103.9915
+    }
+scripts:
+  - type: afterResponse
+    code: pm.test('Status code is 201', () => pm.response.to.have.status(201));
+    language: text/javascript
+order: 8000

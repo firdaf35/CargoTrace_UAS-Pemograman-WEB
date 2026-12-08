@@ -1,0 +1,14 @@
+$kind: http-request
+url: "{{base_url}}/api/shipments/{{other_shipment_id}}"
+method: GET
+auth:
+  type: bearer
+  credentials:
+    token: "{{token_customer}}"
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('Status code is 403', () => pm.response.to.have.status(403));
+      pm.test('Unauthorized message', () => pm.expect(pm.response.json().message).to.eql('This action is unauthorized.'));
+    language: text/javascript
+order: 4000

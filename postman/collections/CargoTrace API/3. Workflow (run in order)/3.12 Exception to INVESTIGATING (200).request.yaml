@@ -1,0 +1,14 @@
+$kind: http-request
+url: "{{base_url}}/api/exceptions/{{exception_id}}"
+method: PATCH
+body:
+  type: json
+  content: |-
+    {
+      "status": "INVESTIGATING"
+    }
+scripts:
+  - type: afterResponse
+    code: pm.test('Status code is 200', () => pm.response.to.have.status(200));
+    language: text/javascript
+order: 12000

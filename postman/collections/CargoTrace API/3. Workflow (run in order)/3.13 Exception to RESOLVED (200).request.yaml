@@ -1,0 +1,17 @@
+$kind: http-request
+url: "{{base_url}}/api/exceptions/{{exception_id}}"
+method: PATCH
+body:
+  type: json
+  content: |-
+    {
+      "status": "RESOLVED",
+      "resolution_notes": "Cleared (Postman test)"
+    }
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('Status code is 200', () => pm.response.to.have.status(200));
+      pm.test('Resolution time is stored', () => pm.expect(pm.response.json().data.resolved_at).to.not.be.null);
+    language: text/javascript
+order: 13000

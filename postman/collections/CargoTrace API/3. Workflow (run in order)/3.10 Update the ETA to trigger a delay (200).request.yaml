@@ -1,0 +1,17 @@
+$kind: http-request
+url: "{{base_url}}/api/shipments/{{created_id}}"
+method: PATCH
+body:
+  type: json
+  content: |-
+    {
+      "estimated_arrival": "{{eta_late}}"
+    }
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('Status code is 200', () => pm.response.to.have.status(200));
+      const d = pm.response.json().data;
+      pm.test('Shipment is flagged as delayed with a reason', () => { pm.expect(d.delay.is_delayed).to.eql(true); pm.expect(d.delay.reason).to.be.a('string'); });
+    language: text/javascript
+order: 10000

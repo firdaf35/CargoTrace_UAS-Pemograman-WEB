@@ -1,0 +1,3 @@
+$kind: collection
+description: Pagination, filters, detail, 404 and dashboard.
+order: 2000

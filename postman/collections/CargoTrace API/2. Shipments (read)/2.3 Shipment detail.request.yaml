@@ -1,0 +1,11 @@
+$kind: http-request
+url: "{{base_url}}/api/shipments/{{shipment_id}}"
+method: GET
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('Status code is 200', () => pm.response.to.have.status(200));
+      const d = pm.response.json().data;
+      pm.test('Has status, delay information and route', () => { pm.expect(d.status).to.be.a('string'); pm.expect(d.delay).to.have.property('is_delayed'); pm.expect(d.origin).to.exist; });
+    language: text/javascript
+order: 3000

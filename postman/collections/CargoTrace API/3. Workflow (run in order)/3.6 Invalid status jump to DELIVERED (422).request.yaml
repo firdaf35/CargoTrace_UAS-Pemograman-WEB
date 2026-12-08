@@ -1,0 +1,17 @@
+$kind: http-request
+url: "{{base_url}}/api/shipments/{{created_id}}/tracking"
+method: POST
+body:
+  type: json
+  content: |-
+    {
+      "event_type": "DELIVERED",
+      "description": "Postman test: DELIVERED"
+    }
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('Status code is 422', () => pm.response.to.have.status(422));
+      pm.test('Rejected by the state machine', () => pm.expect(pm.response.json().errors.event_type[0]).to.include('Invalid status transition'));
+    language: text/javascript
+order: 6000

@@ -1,0 +1,3 @@
+$kind: collection
+description: Creates a test shipment, drives it through the lifecycle, triggers a delay and an exception, then deletes it.
+order: 3000

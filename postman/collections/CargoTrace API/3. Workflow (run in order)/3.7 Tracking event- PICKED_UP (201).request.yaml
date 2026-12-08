@@ -1,0 +1,16 @@
+$kind: http-request
+name: "3.7 Tracking event: PICKED_UP (201)"
+url: "{{base_url}}/api/shipments/{{created_id}}/tracking"
+method: POST
+body:
+  type: json
+  content: |-
+    {
+      "event_type": "PICKED_UP",
+      "description": "Postman test: PICKED_UP"
+    }
+scripts:
+  - type: afterResponse
+    code: pm.test('Status code is 201', () => pm.response.to.have.status(201));
+    language: text/javascript
+order: 7000

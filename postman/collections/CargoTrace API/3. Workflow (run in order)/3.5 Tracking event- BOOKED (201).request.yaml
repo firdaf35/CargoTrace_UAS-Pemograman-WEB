@@ -1,0 +1,18 @@
+$kind: http-request
+name: "3.5 Tracking event: BOOKED (201)"
+url: "{{base_url}}/api/shipments/{{created_id}}/tracking"
+method: POST
+body:
+  type: json
+  content: |-
+    {
+      "event_type": "BOOKED",
+      "description": "Postman test: BOOKED"
+    }
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('Status code is 201', () => pm.response.to.have.status(201));
+      pm.test('Shipment status changed to BOOKED', () => pm.expect(pm.response.json().shipment_status).to.eql('BOOKED'));
+    language: text/javascript
+order: 5000

@@ -1,0 +1,23 @@
+$kind: http-request
+url: "{{base_url}}/api/shipments?per_page=50"
+method: GET
+queryParams:
+  per_page: "50"
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('Status code is 200', () => pm.response.to.have.status(200));
+      const j = pm.response.json();
+      pm.test('Paginated response', () => { pm.expect(j.data).to.be.an('array'); pm.expect(j.meta.total).to.be.a('number'); });
+      if (j.data.length) {
+        const f = j.data[0];
+        pm.collectionVariables.set('shipment_id', f.id);
+        pm.collectionVariables.set('customer_id', f.customer.id);
+        pm.collectionVariables.set('carrier_id', f.carrier.id);
+        pm.collectionVariables.set('origin_id', f.origin.id);
+        pm.collectionVariables.set('destination_id', f.destination.id);
+        const other = j.data.find(s => s.customer.id !== Number(pm.collectionVariables.get('customer_user_id')));
+        if (other) pm.collectionVariables.set('other_shipment_id', other.id);
+      }
+    language: text/javascript
+order: 1000

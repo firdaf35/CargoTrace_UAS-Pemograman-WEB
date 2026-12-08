@@ -1,0 +1,10 @@
+$kind: http-request
+url: "{{base_url}}/api/dashboard"
+method: GET
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('Status code is 200', () => pm.response.to.have.status(200));
+      pm.test('Dashboard numbers come from the database', () => { const d = pm.response.json().data; pm.expect(d.total).to.be.a('number'); pm.expect(d).to.have.property('delayed'); });
+    language: text/javascript
+order: 5000

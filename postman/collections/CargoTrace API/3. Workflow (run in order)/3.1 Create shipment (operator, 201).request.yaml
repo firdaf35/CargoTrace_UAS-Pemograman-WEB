@@ -1,0 +1,29 @@
+$kind: http-request
+url: "{{base_url}}/api/shipments"
+method: POST
+body:
+  type: json
+  content: |-
+    {
+      "transport_mode": "air",
+      "flight_number": "PM-100",
+      "airline": "Postman Air",
+      "customer_id": "{{customer_id}}",
+      "carrier_id": "{{carrier_id}}",
+      "origin_id": "{{origin_id}}",
+      "destination_id": "{{destination_id}}",
+      "cargo_type": "Postman test cargo",
+      "weight_kg": 1200,
+      "volume_cbm": 10,
+      "expected_departure": "{{dep}}",
+      "expected_arrival": "{{arr}}"
+    }
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('Status code is 201', () => pm.response.to.have.status(201));
+      const d = pm.response.json().data;
+      pm.test('Starts as CREATED with a generated number', () => { pm.expect(d.status).to.eql('CREATED'); pm.expect(d.shipment_number).to.match(/^SHP-\d{4}-\d{6}$/); });
+      pm.collectionVariables.set('created_id', d.id);
+    language: text/javascript
+order: 1000

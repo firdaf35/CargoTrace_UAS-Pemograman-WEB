@@ -1,0 +1,18 @@
+$kind: http-request
+url: "{{base_url}}/api/shipments/{{created_id}}/exceptions"
+method: POST
+body:
+  type: json
+  content: |-
+    {
+      "type": "CUSTOMS_HOLD",
+      "severity": "HIGH",
+      "description": "Documents missing (Postman test)"
+    }
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('Status code is 201', () => pm.response.to.have.status(201));
+      const d = pm.response.json().data; pm.expect(d.status).to.eql('OPEN'); pm.collectionVariables.set('exception_id', d.id);
+    language: text/javascript
+order: 11000
